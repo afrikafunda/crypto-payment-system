@@ -1,0 +1,549 @@
+{
+  "info": {
+    "_postman_id": "dc1d55cb-357e-4992-a576-ac040b8b7ea2",
+    "name": "crypto-payments-system",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52192344"
+  },
+  "item": [
+    {
+      "name": "merchants",
+      "item": [
+        {
+          "name": "Create Merchant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.environment.set(\"merchantId\", response.id);",
+                  "",
+                  "console.log(\"Saved merchantId:\", response.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Dis-Chem\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/merchants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "merchants"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Merchant Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/merchants/086cd6f6-8da8-4495-9846-3ca568ca5e20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "merchants",
+                "086cd6f6-8da8-4495-9846-3ca568ca5e20"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "item": [
+        {
+          "name": "Create Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.environment.set(\"accountId\", response.id);",
+                  "",
+                  "if (response.assetCode === \"ZAR\") {",
+                  "    pm.environment.set(\"sourceAccountId\", response.id);",
+                  "}",
+                  "",
+                  "if (response.assetCode === \"USDT\") {",
+                  "    pm.environment.set(\"targetAccountId\", response.id);",
+                  "}",
+                  "",
+                  "console.log(\"Account created:\", response.id, response.assetCode);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"assetCode\": \"XAR\",\r\n  \"assetType\": \"STABLECOIN\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/merchants/{{merchantId}}/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "merchants",
+                "{{merchantId}}",
+                "accounts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/merchants/f3472e11-eef1-4d71-b841-36cfc6e46515/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "merchants",
+                "f3472e11-eef1-4d71-b841-36cfc6e46515",
+                "accounts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Account Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/{{accountId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "deposit",
+      "item": [
+        {
+          "name": "Create deposit",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"depositIdempotencyKey\")) {",
+                  "    pm.environment.set(\"depositIdempotencyKey\", crypto.randomUUID());",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.environment.set(\"depositTransactionId\", response.transactionId);",
+                  "",
+                  "console.log(\"Deposit transaction ID:\", response.transactionId);",
+                  "console.log(\"Deposit replayed:\", response.replayed);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"amount\": 10000.00,\r\n  \"idempotencyKey\": \"cape-retail-zar-deposit-001\",\r\n  \"externalReference\": \"FNB-TRX-20261204-001\"\r\n}\r\n\r\n// {\r\n//   \"amount\": 100,\r\n//   \"idempotencyKey\": \"cape-retail-usdt-deposit-001\",\r\n//   \"externalReference\": \"TRON-TX-8F2A001\"\r\n// }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/{{accountId}}/deposits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "deposits"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ledger",
+      "item": [
+        {
+          "name": "transaction details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"ledgerTransactionId\")) {",
+                  "    pm.environment.set(",
+                  "        \"ledgerTransactionId\",",
+                  "        pm.environment.get(\"sourceLedgerTransactionId\")",
+                  "    );",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/ledger/transactions/{{ledgerTransactionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ledger",
+                "transactions",
+                "{{ledgerTransactionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ledger entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accounts/{accountId}/ledger-entries",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "{accountId}",
+                "ledger-entries"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "conversion-",
+      "item": [
+        {
+          "name": "Conversion Quote",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"conversionIdempotencyKey\")) {",
+                  "    pm.environment.set(\"conversionIdempotencyKey\", crypto.randomUUID());",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.environment.set(\"quoteId\", response.quoteId);",
+                  "",
+                  "console.log(\"Quote ID:\", response.quoteId);",
+                  "console.log(\"Quote status:\", response.status);",
+                  "console.log(\"Quote expiry:\", response.expiresAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fromAsset\": \"ZAR\",\r\n  \"toAsset\": \"USDT\",\r\n  \"amount\": 1000 ,\r\n  \"idempotencyKey\": \"{{conversionIdempotencyKey}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/merchants/{{merchantId}}/conversion-quotes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "merchants",
+                "{{merchantId}}",
+                "conversion-quotes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Execute Quote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "if (response.sourceLedgerTransactionId) {",
+                  "    pm.environment.set(",
+                  "        \"sourceLedgerTransactionId\",",
+                  "        response.sourceLedgerTransactionId",
+                  "    );",
+                  "}",
+                  "",
+                  "if (response.targetLedgerTransactionId) {",
+                  "    pm.environment.set(",
+                  "        \"targetLedgerTransactionId\",",
+                  "        response.targetLedgerTransactionId",
+                  "    );",
+                  "}",
+                  "",
+                  "console.log(\"Quote status:\", response.status);",
+                  "console.log(\"Source ledger transaction:\", response.sourceLedgerTransactionId);",
+                  "console.log(\"Target ledger transaction:\", response.targetLedgerTransactionId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/conversion-quotes/{{quoteId}}/execute",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversion-quotes",
+                "{{quoteId}}",
+                "execute"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Quote",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Quote Deets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "withdrawal",
+      "item": [
+        {
+          "name": "Create Withdrawal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.environment.set(\"withdrawalId\", response.withdrawalId);",
+                  "pm.environment.set(\"providerReference\", response.providerReference);",
+                  "",
+                  "console.log(\"Withdrawal ID:\", response.withdrawalId);",
+                  "console.log(\"Provider reference:\", response.providerReference);",
+                  "console.log(\"Status:\", response.status);",
+                  "console.log(\"Available:\", response.availableBalance);",
+                  "console.log(\"Reserved:\", response.reservedBalance);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"amount\": 1,\r\n  \"destination\": \"capitec-beneficiary-789\",\r\n  \"idempotencyKey\": \"presentation-withdrawal-001\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountId}}/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "withdrawals"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Withdrawal Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "/api/v1/withdrawals/{{withdrawalId}}",
+              "path": [
+                "api",
+                "v1",
+                "withdrawals",
+                "{{withdrawalId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "payout",
+      "item": [
+        {
+          "name": "payout-callback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": ""
+    }
+  ]
+}
