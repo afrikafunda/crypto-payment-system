@@ -1,5 +1,6 @@
-
 package com.afrikaf.crypto_payment_system.ledger;
+
+import com.afrikaf.crypto_payment_system.account.AssetNetwork;
 
 import com.afrikaf.crypto_payment_system.account.AssetCode;
 import lombok.AccessLevel;
@@ -55,6 +56,11 @@ public class LedgerTransaction {
     @Column(name = "asset_code", nullable = false, length = 12)
     private AssetCode assetCode;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "asset_network", nullable = false, length = 20, updatable = false)
+    private AssetNetwork network;
+
+
     @Column(name = "external_reference", length = 120)
     private String externalReference;
 
@@ -70,19 +76,37 @@ public class LedgerTransaction {
             UUID balanceAccountId,
             BigDecimal amount,
             AssetCode assetCode,
+            AssetNetwork network,
             String externalReference
     ) {
+        this( idempotencyKey,balanceAccountId,  amount, assetCode, network, externalReference,
+                LedgerTransactionType.DEPOSIT);
+    }
+
+    public LedgerTransaction(
+            String idempotencyKey,
+            UUID balanceAccountId,
+            BigDecimal amount,
+            AssetCode assetCode,
+            AssetNetwork network,
+            String externalReference,
+            LedgerTransactionType type
+    ) {
         this.idempotencyKey = idempotencyKey;
-        this.type = LedgerTransactionType.DEPOSIT;
+        this.type = type;
         this.status = LedgerTransactionStatus.POSTED;
         this.balanceAccountId = balanceAccountId;
         this.amount = amount;
         this.assetCode = assetCode;
+        this.network = AssetNetwork.resolve(assetCode, network);
         this.externalReference = externalReference;
         this.createdAt = LocalDateTime.now();
     }
 
     public void addEntry(LedgerEntry entry) {
+        if (entry.getAssetCode() != assetCode || entry.getNetwork() != network) {
+            throw new IllegalArgumentException("Journal entry asset/network must match transaction.");
+        }
         entry.attachTo(this);
         entries.add(entry);
     }

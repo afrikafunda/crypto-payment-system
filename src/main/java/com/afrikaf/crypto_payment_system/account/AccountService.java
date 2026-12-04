@@ -1,6 +1,7 @@
 
 package com.afrikaf.crypto_payment_system.account;
 
+import com.afrikaf.crypto_payment_system.account.mapper.BalanceAccountMapper;
 import lombok.RequiredArgsConstructor;
 
 import com.afrikaf.crypto_payment_system.account.dto.BalanceAccountResponse;
@@ -21,30 +22,32 @@ public class AccountService {
 
     private final BalanceAccountRepository accountRepository;
     private final MerchantService merchantService;
+    private final BalanceAccountMapper balanceAccountMapper;
 
     @Transactional
     public BalanceAccountResponse create(UUID merchantId, CreateBalanceAccountRequest request) {
         Merchant merchant = merchantService.findEntity(merchantId);
 
-        if (accountRepository.existsByMerchant_IdAndAssetCode(
-                merchantId, request.assetCode())) {
+        AssetNetwork network = AssetNetwork.resolve(request.assetCode(), request.network());
+        if (accountRepository.existsByMerchant_IdAndAssetCodeAndNetwork(
+                merchantId, request.assetCode(), network)) {
             throw new ConflictException(
-                    "Merchant already has an account for " + request.assetCode() + "."
+                    "Merchant already has an account for " + request.assetCode() + "/" + network + "."
             );
         }
 
         BalanceAccount account = new BalanceAccount(
                 merchant,
                 request.assetCode(),
-                request.assetType()
+                request.assetType(), network
         );
 
-        return toResponse(accountRepository.save(account));
+        return balanceAccountMapper.toResponse(accountRepository.save(account));
     }
 
     @Transactional(readOnly = true)
     public BalanceAccountResponse get(UUID accountId) {
-        return toResponse(findEntity(accountId));
+        return balanceAccountMapper.toResponse(findEntity(accountId));
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +57,7 @@ public class AccountService {
 
         return accountRepository.findByMerchant_IdOrderByCreatedAtAsc(merchantId)
                 .stream()
-                .map(this::toResponse)
+                .map(balanceAccountMapper::toResponse)
                 .toList();
     }
 
@@ -65,16 +68,4 @@ public class AccountService {
                 ));
     }
 
-    public BalanceAccountResponse toResponse(BalanceAccount account) {
-        return new BalanceAccountResponse(
-                account.getId(),
-                account.getMerchant().getId(),
-                account.getAssetCode(),
-                account.getAssetType(),
-                account.getAvailableBalance(),
-                account.getReservedBalance(),
-                account.getTotalBalance(),
-                account.getCreatedAt()
-        );
-    }
 }

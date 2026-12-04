@@ -1,5 +1,7 @@
 package com.afrikaf.crypto_payment_system.deposit.dto;
 
+import com.afrikaf.crypto_payment_system.account.AssetNetwork;
+
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +21,7 @@ public record DepositRequest(
         String idempotencyKey,
 
         @Size(max = 120, message = "externalReference must be at most 120 characters")
-        String externalReference
+        String externalReference,
+        AssetNetwork network
 ) {
 }

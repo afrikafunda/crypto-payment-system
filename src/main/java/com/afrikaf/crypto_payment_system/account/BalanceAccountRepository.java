@@ -1,4 +1,3 @@
-
 package com.afrikaf.crypto_payment_system.account;
 
 import jakarta.persistence.LockModeType;
@@ -13,7 +12,9 @@ import java.util.UUID;
 
 public interface BalanceAccountRepository extends JpaRepository<BalanceAccount, UUID> {
 
-    boolean existsByMerchant_IdAndAssetCode(UUID merchantId, AssetCode assetCode);
+    boolean existsByMerchant_IdAndAssetCodeAndNetwork(UUID merchantId, AssetCode assetCode, AssetNetwork network);
+
+    Optional<BalanceAccount> findByMerchant_IdAndAssetCodeAndNetwork(UUID merchantId, AssetCode assetCode, AssetNetwork network);
 
     List<BalanceAccount> findByMerchant_IdOrderByCreatedAtAsc(UUID merchantId);
 

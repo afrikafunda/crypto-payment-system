@@ -1,5 +1,8 @@
 package com.afrikaf.crypto_payment_system.deposit;
 
+import com.afrikaf.crypto_payment_system.account.AssetNetwork;
+
+import com.afrikaf.crypto_payment_system.deposit.mapper.DepositMapper;
 import lombok.RequiredArgsConstructor;
 
 import com.afrikaf.crypto_payment_system.account.AssetType;
@@ -17,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Objects;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class DepositService {
     private final BalanceAccountRepository accountRepository;
     private final LedgerTransactionRepository transactionRepository;
     private final LedgerService ledgerService;
+    private final DepositMapper depositMapper;
 
 
     @Transactional
@@ -48,6 +53,9 @@ public class DepositService {
             return replayIfSameRequest(existing, accountId, request);
         }
 
+        if (AssetNetwork.resolve(account.getAssetCode(), request.network()) != account.getNetwork()) {
+            throw new IllegalArgumentException("Deposit network does not match account network.");
+        }
         BigDecimal amount = normaliseAndValidateAmount(account, request.amount());
         LedgerTransaction transaction = ledgerService.recordDeposit(
                 account,
@@ -57,7 +65,7 @@ public class DepositService {
         );
 
         // The account is managed by JPA; its changed balance is committed with the journal rows.
-        return toResponse(transaction, account, false);
+        return depositMapper.toResponse(transaction, account, false);
     }
 
     private DepositResponse replayIfSameRequest(
@@ -65,9 +73,13 @@ public class DepositService {
             UUID requestedAccountId,
             DepositRequest request
     ) {
-        boolean sameRequest = existing.getBalanceAccountId().equals(requestedAccountId)
+        boolean sameRequest = existing.getType() == com.afrikaf.crypto_payment_system.ledger.LedgerTransactionType.DEPOSIT
+                && existing.getNetwork() == AssetNetwork.resolve(existing.getAssetCode(), request.network())
+                && existing.getBalanceAccountId().equals(requestedAccountId)
                 && existing.getAmount().compareTo(request.amount()) == 0
-                && equalNullable(existing.getExternalReference(), cleanExternalReference(request.externalReference()));
+//                && equalNullable(existing.getExternalReference(), cleanExternalReference(request.externalReference())
+                && Objects.equals(existing.getExternalReference(), cleanExternalReference(request.externalReference())
+        );
 
         if (!sameRequest) {
             throw new ConflictException("This idempotencyKey has already been used for a different deposit request.");
@@ -75,13 +87,13 @@ public class DepositService {
 
         BalanceAccount account = accountRepository.findById(existing.getBalanceAccountId())
                 .orElseThrow(() -> new ResourceNotFoundException("Balance account " + existing.getBalanceAccountId() + " was not found."));
-        return toResponse(existing, account, true);
+        return depositMapper.toResponse(existing, account, true);
     }
 
     private BigDecimal normaliseAndValidateAmount(BalanceAccount account, BigDecimal amount) {
         int allowedScale = account.getAssetType() == AssetType.FIAT ? 2 : 8;
         try {
-            // UNNECESSARY means we reject excess precision instead of silently rounding money.
+            // RoundingMode.UNNECESSARY to   reject excess precision instead of silently rounding money.
             return amount.setScale(allowedScale, RoundingMode.UNNECESSARY).setScale(8, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException(
@@ -94,23 +106,6 @@ public class DepositService {
 
     private String cleanExternalReference(String externalReference) {
         return externalReference == null || externalReference.isBlank() ? null : externalReference.trim();
-    }
+    };
 
-    private boolean equalNullable(String first, String second) {
-        return first == null ? second == null : first.equals(second);
-    }
-
-    private DepositResponse toResponse(LedgerTransaction transaction, BalanceAccount account, boolean replayed) {
-        return new DepositResponse(
-                transaction.getId(),
-                account.getId(),
-                transaction.getAmount(),
-                transaction.getAssetCode(),
-                account.getAvailableBalance(),
-                account.getReservedBalance(),
-                transaction.getStatus(),
-                replayed,
-                transaction.getCreatedAt()
-        );
-    }
 }

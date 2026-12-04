@@ -1,5 +1,6 @@
 package com.afrikaf.crypto_payment_system.merchant;
 
+import com.afrikaf.crypto_payment_system.merchant.mapper.MerchantMapper;
 import lombok.RequiredArgsConstructor;
 
 import com.afrikaf.crypto_payment_system.common.exception.ResourceNotFoundException;
@@ -15,17 +16,18 @@ import java.util.UUID;
 public class MerchantService {
 
     private final MerchantRepository merchantRepository;
+    private final MerchantMapper merchantMapper;
 
 
     @Transactional
     public MerchantResponse create(CreateMerchantRequest request) {
         Merchant merchant = merchantRepository.save(new Merchant(request.name().trim()));
-        return toResponse(merchant);
+        return merchantMapper.toResponse(merchant);
     }
 
     @Transactional(readOnly = true)
     public MerchantResponse get(UUID merchantId) {
-        return toResponse(findEntity(merchantId));
+        return merchantMapper.toResponse(findEntity(merchantId));
     }
 
     public Merchant findEntity(UUID merchantId) {
@@ -33,7 +35,4 @@ public class MerchantService {
                 .orElseThrow(() -> new ResourceNotFoundException("Merchant " + merchantId + " was not found."));
     }
 
-    private MerchantResponse toResponse(Merchant merchant) {
-        return new MerchantResponse(merchant.getId(), merchant.getName(), merchant.getCreatedAt());
-    }
 }

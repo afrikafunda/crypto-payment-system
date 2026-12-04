@@ -1,6 +1,8 @@
 
 package com.afrikaf.crypto_payment_system.ledger;
 
+import com.afrikaf.crypto_payment_system.account.AssetNetwork;
+
 import com.afrikaf.crypto_payment_system.account.AssetCode;
 import com.afrikaf.crypto_payment_system.account.BalanceAccount;
 import lombok.AccessLevel;
@@ -65,6 +67,11 @@ public class LedgerEntry {
     @Column(name = "asset_code", nullable = false, length = 12)
     private AssetCode assetCode;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "asset_network", nullable = false, length = 20, updatable = false)
+    private AssetNetwork network;
+
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -73,13 +80,19 @@ public class LedgerEntry {
             String ledgerAccountCode,
             EntrySide side,
             BigDecimal amount,
-            AssetCode assetCode
+            AssetCode assetCode,
+            AssetNetwork network
     ) {
+        if (balanceAccount != null && (balanceAccount.getAssetCode() != assetCode
+                || balanceAccount.getNetwork() != network)) {
+            throw new IllegalArgumentException("Journal entry does not match balance account asset/network.");
+        }
         this.balanceAccount = balanceAccount;
         this.ledgerAccountCode = ledgerAccountCode;
         this.side = side;
         this.amount = amount;
         this.assetCode = assetCode;
+        this.network = AssetNetwork.resolve(assetCode, network);
         this.createdAt = LocalDateTime.now();
     }
 

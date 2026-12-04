@@ -1,5 +1,6 @@
-
 package com.afrikaf.crypto_payment_system.ledger.dto;
+
+import com.afrikaf.crypto_payment_system.account.AssetNetwork;
 
 import com.afrikaf.crypto_payment_system.account.AssetCode;
 import com.afrikaf.crypto_payment_system.ledger.LedgerTransactionStatus;
@@ -17,6 +18,7 @@ public record LedgerTransactionResponse(
         UUID balanceAccountId,
         BigDecimal amount,
         AssetCode assetCode,
+        AssetNetwork network,
         String externalReference,
         LocalDateTime createdAt,
         List<LedgerEntryResponse> entries
